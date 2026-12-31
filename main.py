@@ -21,6 +21,12 @@ def main():
         except PermissionError:
             print("permission denied — run this with sudo/admin rights")
             return
+        except OSError as e:
+            # e.g. the network interface went away mid-scan; keep
+            # monitoring instead of crashing.
+            print(f"[scanner] scan failed ({e}); retrying next cycle")
+            time.sleep(config.SCAN_INTERVAL_SECONDS)
+            continue
 
         new_devices, known_devices = registry.diff_devices(current_scan, known_devices)
         registry.save_known_devices(known_devices)

@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.env
+# Local device registry from your own network — never commit it
+known_devices.json
+known_devices.json.bak
