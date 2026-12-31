@@ -15,13 +15,21 @@ Nexus watches every device connected to your network. It scans continuously, kee
 
 This is the same core idea behind rogue-device detection in real network security tooling, just built from scratch and small enough to actually read end to end.
 
+## Features
+
+- **ARP-based discovery** — periodically scans your local subnet with [Scapy](https://scapy.net/) and collects the IP/MAC address of every device that answers
+- **Known-device registry** — devices are remembered by MAC address in `known_devices.json`, with first-seen / last-seen timestamps and an editable label
+- **New-device alerts** — a device that is not in the registry yet triggers a terminal alert and, optionally, a Telegram message with its IP, MAC, and the time it was seen
+- **Live terminal dashboard** — a [Rich](https://github.com/Textualize/rich) table of all known devices, refreshed after every scan
+- **Small and readable** — five short Python modules (`scanner`, `registry`, `dashboard`, `notifier`, `config`), no database, no web server
+
 ## See it in action
 
 <div align="center">
 <img src="demo.svg" width="640"/>
 </div>
 
-<p align="center"><i>known devices sit quiet in the table — an unrecognized one lights up red and triggers an alert</i></p>
+<p align="center"><i>Illustration of the dashboard (not a screenshot) — known devices sit in the table, and a newly seen device triggers an alert</i></p>
 
 ## How it works
 
@@ -41,7 +49,7 @@ This is the same core idea behind rogue-device detection in real network securit
 
 1. Every `SCAN_INTERVAL_SECONDS`, Nexus sends an ARP broadcast across your subnet and collects every device that answers
 2. Each device's MAC address gets checked against `known_devices.json` — the local registry of everything seen before
-3. Anything new gets added to the registry, drawn in red on the dashboard, and pushed to Telegram
+3. Anything new gets added to the registry, shown on the dashboard, printed as an alert in the terminal, and pushed to Telegram (if configured)
 4. Devices already known just get their `last_seen` timestamp updated, quietly, no alert
 
 MAC addresses are the anchor here, not IPs — IPs shift around with DHCP, MACs (mostly) don't.
@@ -49,8 +57,8 @@ MAC addresses are the anchor here, not IPs — IPs shift around with DHCP, MACs 
 ## Setup
 
 ```bash
-git clone https://github.com/Amirzamani1l/nexus.git
-cd nexus
+git clone https://github.com/Amirzamani1l/Nexus.git
+cd Nexus
 pip install -r requirements.txt
 ```
 
@@ -81,11 +89,13 @@ Press `Ctrl+C` to stop. The dashboard redraws itself on every scan cycle.
 
 ## Configuration
 
-| Setting | What it controls |
-|---|---|
-| `NETWORK_RANGE` | subnet to scan, e.g. `192.168.1.0/24` — leave blank to auto-detect |
-| `SCAN_INTERVAL_SECONDS` | how often Nexus re-scans the network |
-| `KNOWN_DEVICES_FILE` | where the device registry gets saved |
+| Setting | Where | What it controls |
+|---|---|---|
+| `NETWORK_RANGE` | environment variable | subnet to scan, e.g. `192.168.1.0/24` — leave unset to auto-detect (assumes a `/24` network) |
+| `TELEGRAM_BOT_TOKEN` | environment variable | Telegram bot token for alerts — leave unset to disable Telegram |
+| `TELEGRAM_CHAT_ID` | environment variable | chat that receives the alerts |
+| `SCAN_INTERVAL_SECONDS` | `config.py` (default `20`) | how often Nexus re-scans the network |
+| `KNOWN_DEVICES_FILE` | `config.py` (default `known_devices.json`) | where the device registry gets saved |
 
 ## Project structure
 
@@ -99,10 +109,24 @@ nexus/
 └── config.py            settings
 ```
 
-## Notes
+## Limitations & notes
 
 - Only sees devices on the same local subnet — it can't see across VLANs or through a router into another network
 - The first scan will flag *every* device as "new" since the registry starts empty — that's expected, not a bug
 - Renaming a device is manual for now: open `known_devices.json` and edit the `"label"` field for any MAC you recognize
+- Devices that don't answer ARP requests won't be seen, and devices are never removed from the registry when they go offline — `last_seen` is how you tell whether one is still around
+- Phones and laptops that randomize their MAC address per network can show up as a "new" device more than once
+- Only scan networks you own or have permission to monitor
 - Runs great on a Raspberry Pi sitting on your network 24/7, which is honestly the best way to use it
 
+## Contributing
+
+Bug reports, ideas, and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+If Nexus helps you keep an eye on your network, a ⭐ on the repo is appreciated — it helps other people find the project.
