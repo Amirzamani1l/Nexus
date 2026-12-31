@@ -14,8 +14,20 @@ def build_table(known_devices, last_scan_time):
     table.add_column("First Seen", style="dim")
     table.add_column("Last Seen", style="dim")
 
-    for mac, info in sorted(known_devices.items(), key=lambda kv: kv[1]["last_seen"], reverse=True):
-        table.add_row(mac, info["ip"], info["label"], info["first_seen"], info["last_seen"])
+    def last_seen(item):
+        info = item[1]
+        return info.get("last_seen", "") if isinstance(info, dict) else ""
+
+    for mac, info in sorted(known_devices.items(), key=last_seen, reverse=True):
+        if not isinstance(info, dict):
+            info = {}
+        table.add_row(
+            mac,
+            str(info.get("ip", "")),
+            str(info.get("label", "unnamed device")),
+            str(info.get("first_seen", "")),
+            str(info.get("last_seen", "")),
+        )
 
     return Panel(table, border_style="green")
 

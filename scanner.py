@@ -23,10 +23,17 @@ def scan(network_range=None):
     answered, _ = srp(packet, timeout=3)
 
     devices = []
+    seen_macs = set()
     for _, response in answered:
+        mac = response.hwsrc.lower()
+        # A device can answer the same ARP request more than once;
+        # report each MAC only once per scan.
+        if mac in seen_macs:
+            continue
+        seen_macs.add(mac)
         devices.append({
             "ip": response.psrc,
-            "mac": response.hwsrc.lower(),
+            "mac": mac,
         })
 
     return devices
