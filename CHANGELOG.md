@@ -18,9 +18,8 @@ All notable changes to Nexus are documented here.
   after hand-editing `known_devices.json`).
 
 ### Added
-- Unit tests for the registry, notifier, and dashboard (`tests/`), plus a
-  GitHub Actions CI workflow that byte-compiles all modules and runs the
-  tests on Python 3.11 and 3.12.
+- Unit tests for the registry, notifier, and dashboard (`tests/`; run with
+  `python -m pytest -q` — no network or root needed).
 - Issue templates and a `.gitignore` that keeps the local device registry
   and secrets out of git.
 
